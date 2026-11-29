@@ -1,103 +1,123 @@
-Customer Churn Prediction
+# Telecom Customer Churn Analysis
 
-Identifying why telecom customers leave, and predicting which ones are likely to leave next — using SQL, Python (Logistic Regression), and Power BI.
-The Business Question:
+An end-to-end analysis of telecom customer churn using **MySQL**, **Python (pandas and scikit-learn)**, and **Power BI**. The project explores patterns associated with churn and builds a Logistic Regression model to identify customers at higher risk.
 
-Retaining an existing customer is generally far cheaper than acquiring a replacement, but retention effort is wasted if it isn't targeted. This project answers two connected questions: which customer characteristics actually drive churn and can individual at-risk customers be flagged early enough for the business to act?
+> **Project scope:** This is a portfolio analysis of a historical public dataset. The model is not validated for production use and its results should not be interpreted as causal evidence.
 
-The first question is descriptive and answered in SQL. The second is predictive and needs a model — a customer-level risk score a retention team can actually work from, not just a group-level statistic.
+## Business questions
 
-Key Finding:
+1. Which customer characteristics and services are associated with churn?
+2. Can a model identify customers who may be at risk, so a retention team can investigate and prioritize outreach?
 
-Of 7,043 customers, 1,869 (26.5%) churned — and the single strongest driver by far is contract type. Month-to-month customers churn at 42.7%, compared to 11.3% on one-year contracts and just 2.8% on two-year contracts — a roughly 15x gap between the highest- and lowest-risk groups. Churned customers also paid noticeably more per month on average ($74.44 vs. $61.27), pointing to a specific exposed segment: higher-spending customers on flexible, no-commitment contracts.
+The first question is addressed with SQL analysis. The second is explored with a Logistic Regression classifier and a Power BI dashboard.
 
-<img width="605" height="337" alt="image" src="https://github.com/user-attachments/assets/98030c14-aef8-450e-91d7-a4eba310a304" />
+## Dataset
 
-Dataset:
+The project uses the **IBM Telco Customer Churn** dataset (an extended version obtained via Kaggle), containing 7,043 customer records covering demographics, services, contract terms, billing, tenure, and churn status. The dataset contains 1,869 churned customers (26.5%).
 
-IBM Telco Customer Churn (extended version, via Kaggle) — 7,043 customer records covering demographics, subscribed services (internet, phone, streaming, tech support), contract terms, billing, tenure and a ChurnLabel column indicating whether each customer left.
+The source is described here as the project README originally identified it; add the exact Kaggle dataset page and version if you redistribute or reproduce this analysis.
 
-Approach
-1. Data preparation (SQL / MySQL)
+## Key finding
 
-Imported via a Python/pandas script into a churn_dataset table. The TotalCharges column arrived with blank strings for customers with zero tenure (brand-new accounts with no bill yet) — these were set to 0 before converting the column from text to DECIMAL, the same empty-string-vs-numeric issue hit on an earlier project.
+Contract type has the largest churn-rate difference in the descriptive analysis:
 
-<img width="445" height="197" alt="image" src="https://github.com/user-attachments/assets/0ba0b591-54da-46e9-9836-effcd404426e" />
+| Contract type | Churn rate | Average tenure (months) |
+| --- | ---: | ---: |
+| Month-to-month | 42.71% | 18 |
+| One year | 11.27% | 42 |
+| Two year | 2.83% | 57 |
 
-2. Exploratory analysis (SQL)
+These are **observed associations**, not proof that changing a customer's contract will prevent churn. Contract type may be related to other customer and service characteristics.
 
-Calculated churn rate directly across contract type, tenure, gender, service add-ons and monthly charges, to establish ground-truth patterns independently of any model. Gender came back essentially flat between churned and retained customers — a useful negative result that ruled out demographics as the driver and pointed attention toward contract and billing instead.
+![Churn analysis overview](https://github.com/user-attachments/assets/98030c14-aef8-450e-91d7-a4eba310a304)
 
-<img width="622" height="251" alt="image" src="https://github.com/user-attachments/assets/28fea13a-c248-484b-818a-19d0b54597a3" />
+## Method
 
-<img width="557" height="162" alt="image" src="https://github.com/user-attachments/assets/a7400f11-ea50-4b3f-8e28-f57602c2321f" />
-<img width="589" height="191" alt="image" src="https://github.com/user-attachments/assets/45c9021c-f4fa-43ef-adb0-37aaa7a9672e" />
+### 1. Data preparation (Python / MySQL)
 
+A Python/pandas import script loads the data into a MySQL `churn_dataset` table. `TotalCharges` contains blank values for some zero-tenure customers; the SQL analysis addresses these values during preparation. See `churn_queries.sql` for the cleaning and analysis queries.
 
-3. Modeling (Python / scikit-learn)
-One-hot encoded categorical features (pd.get_dummies, drop_first=True)
-Split 80/20 into train/test sets, stratified on the target
-Standardized numeric features with StandardScaler, fit on the training set only
-Trained a Logistic Regression model, first without class weighting, then with class_weight='balanced' after the first version under-caught real churners
+![Data preparation](https://github.com/user-attachments/assets/0ba0b591-54da-46e9-9836-effcd404426e)
 
-<img width="623" height="219" alt="image" src="https://github.com/user-attachments/assets/09454eb3-8117-438a-a5da-61dfcc667eda" />
+### 2. Exploratory analysis (SQL)
 
-4. Model verification (SQL)
+SQL queries compare churn across contract type, tenure, gender, service add-ons, and monthly charges. The analysis found little difference by gender and a marked difference by contract type.
 
-The model's coefficient for MonthlyCharges initially pointed the wrong direction — implying higher bills reduce churn. A direct SQL average confirmed the opposite is true, tracing the discrepancy to multicollinearity: MonthlyCharges, TotalCharges, and several service-addon features all overlap, since total charges is roughly monthly charges × tenure. Rather than trust the raw coefficient, a curated churn_key_drivers table was built from SQL-verified rates instead.
+![SQL analysis](https://github.com/user-attachments/assets/28fea13a-c248-484b-818a-19d0b54597a3)
 
-<img width="527" height="241" alt="image" src="https://github.com/user-attachments/assets/434ac226-66ac-451c-829a-d53fd7850643" />
+![SQL analysis](https://github.com/user-attachments/assets/a7400f11-ea50-4b3f-8e28-f57602c2321f)
 
+![SQL analysis](https://github.com/user-attachments/assets/45c9021c-f4fa-43ef-adb0-37aaa7a9672e)
 
-<img width="563" height="193" alt="image" src="https://github.com/user-attachments/assets/3104a390-e914-4351-afa4-397cbe12914e" />
-MonthlyCharges verification
+### 3. Modeling (Python / scikit-learn)
 
-5. Predictions saved back to MySQL
+The pipeline one-hot encodes categorical features (`pd.get_dummies`, `drop_first=True`), creates an 80/20 stratified train/test split, and standardizes numeric features using a scaler fit on the training data. It trains Logistic Regression and uses `class_weight='balanced'` to address the lower representation of churners in the training data.
 
-Predicted outcome and churn probability for every test-set customer were written to a churn_predictions table, which feeds the dashboard's confusion matrix and High Risk Churn card.
+![Modeling workflow](https://github.com/user-attachments/assets/09454eb3-8117-438a-a5da-61dfcc667eda)
 
-<img width="527" height="220" alt="image" src="https://github.com/user-attachments/assets/37b453a7-33aa-4a6d-827d-3b6042709ae3" />
-churn_predictions table
+### 4. Model check and predictions
 
-6. Visualization (Power BI)
+A SQL comparison of average monthly charges by churn status was used to investigate an initially unexpected model coefficient for `MonthlyCharges`. This comparison is a descriptive check only: averages do not control for the other features in a multivariable model and do not, on their own, establish that a coefficient is erroneous.
 
-Connected directly to the MySQL prediction tables and built a single-page interactive dashboard: KPIs, churn rate by contract, top churn drivers, an average-monthly-spend comparison, and the model's confusion matrix.
+![Monthly charges verification](https://github.com/user-attachments/assets/434ac226-66ac-451c-829a-d53fd7850643)
 
-Results
+![Monthly charges verification](https://github.com/user-attachments/assets/3104a390-e914-4351-afa4-397cbe12914e)
 
-Churn rate by contract type:
+Predicted classes and churn probabilities for the test-set customers are written to a MySQL `churn_predictions` table, which supplies the dashboard's prediction-related visuals.
 
-Contract Type	Churn Rate	Avg. Tenure (months)
-Month-to-month	42.71%	18
-One year	11.27%	42
-Two year	2.83%	57
+![Prediction table](https://github.com/user-attachments/assets/37b453a7-33aa-4a6d-827d-3b6042709ae3)
 
-Confusion matrix (test set, 1,409 customers):
+### 5. Power BI dashboard
 
-Actual \ Predicted	Predicted: Churned	Predicted: Stayed	Total
-Actually churned	292	82	374
-Actually stayed	280	755	1,035
+The single-page dashboard presents customer and churn KPIs, churn rates by contract, churn drivers, monthly-spend comparisons, and model results.
 
-The model catches 78% of actual churners (recall) and correctly clears 73% of loyal customers (specificity), at 51% precision. This is a deliberate trade-off: the first version, without class weighting, achieved higher precision (65%) but only 58% recall. Since missing a churner is judged costlier than an unnecessary retention offer, the model was tuned toward catching more real churners at the cost of more false alarms.
+![Power BI dashboard](https://github.com/user-attachments/assets/44bd0614-de08-42f6-8532-16906525a65a)
 
-Power BI dashboard:
+![Dashboard KPIs](https://github.com/user-attachments/assets/ae822db0-fbcd-4727-a16c-7aab49bd8ba4)
 
-The dashboard follows an F-pattern layout: KPI cards across the top (Total Customers, Lost Customers, Churn Rate, Model Recall, High Risk Churn), supporting charts in the row below (churn rate by contract, top churn drivers, average monthly spend churned vs. stayed), and the confusion matrix — relabeled from raw 0/1 to "Churned"/"Stayed" — at the bottom. Contract, Tech Support, and Tenure slicers let a viewer filter the whole page by segment.
+## Model results
 
-<img width="687" height="380" alt="image" src="https://github.com/user-attachments/assets/44bd0614-de08-42f6-8532-16906525a65a" />
+The reported holdout confusion matrix covers 1,409 customers:
 
+| Actual \ Predicted | Predicted churn | Predicted stay | Total |
+| --- | ---: | ---: | ---: |
+| Actually churned | 292 | 82 | 374 |
+| Actually stayed | 280 | 755 | 1,035 |
+| **Total** | **572** | **837** | **1,409** |
 
-<img width="419" height="126" alt="image" src="https://github.com/user-attachments/assets/ae822db0-fbcd-4727-a16c-7aab49bd8ba4" />
+From this matrix, the model has approximately **78% recall** (292/374), **73% specificity** (755/1,035), and **51% precision** (292/572). In this test set, it identifies many actual churners, but 280 customers predicted to churn did not churn. Outreach decisions therefore involve a trade-off between missed churners and the cost of contacting customers who would stay.
 
+The README does not report cross-validation, a time-based holdout, probability calibration, or a business-cost-based threshold analysis. Treat these metrics as results from one stratified holdout split—not a guarantee of future performance.
 
-What's in this repo:
-File	Description
-Churn_Prediction_Report.docx	Full written report — executive summary, findings, model interpretation, recommendations, limitations and SQL/Python evidence
-churn_queries.sql	Analysis queries: data cleaning, churn-rate-by-contract, the MonthlyCharges verification query, and the churn_key_drivers table
-churn_Analysis_Analyze.py	Full Python pipeline: encoding, train/test split, scaling, Logistic Regression training, evaluation, and writing predictions back to MySQL
-images/	Screenshots used in this README
-Power BI dashboard	Interactive KPIs, churn drivers, contract-level churn rates, and the model confusion matrix
+## Limitations and responsible interpretation
 
+- **Historical, single-source data:** Results may not transfer to a different provider, market, or time period. The precise dataset edition and download link should be recorded for reproducibility.
+- **Association is not causation:** Descriptive churn rates and model coefficients do not show that a feature causes churn or that changing it will prevent churn.
+- **Limited validation:** The reported evaluation uses one train/test split. Repeated cross-validation and a time-based evaluation would provide stronger evidence of stability and future-facing performance.
+- **Threshold and risk-band details:** The README does not define the probability cutoff for a “high risk” customer or document a threshold chosen from retention costs. These should be specified before using scores to prioritize real outreach.
+- **Precision and intervention costs:** At the reported operating point, about half of predicted churners in the holdout set actually churned. The project does not quantify outreach cost, retention benefit, or the impact of an intervention.
+- **Probability quality and drift:** The README does not report probability calibration or ongoing monitoring. A probability score should not be treated as a calibrated individual likelihood without testing, and model performance may change over time.
+- **Reproducibility details:** The README does not specify the random seed, full feature list, dependency versions, database schema/setup, or the exact dataset version. Record these details to make results independently reproducible.
+- **Privacy and operational readiness:** The workflow writes customer-level predictions to MySQL. Use appropriate access controls and data-protection practices; this demonstration does not include production security, monitoring, or governance controls.
 
-Tools: MySQL · Python (pandas, scikit-learn) · Power BI (DAX)
-Author: Muhammad Shahan
+## Repository contents
+
+| File or directory | Description |
+| --- | --- |
+| `Churn_Prediction_Report.docx` | Written report with findings, interpretation, recommendations, limitations, and supporting evidence |
+| `churn_queries.sql` | SQL cleaning and analysis queries, including contract churn rates and the `MonthlyCharges` check |
+| `churn_Analysis_Analyze.py` | Python model pipeline and prediction export to MySQL |
+| `images/` | Screenshots used in the project documentation |
+| Power BI dashboard | Interactive dashboard described above; include the `.pbix` file in the repository if you want others to open and inspect it |
+
+## Reproducing the analysis
+
+The project uses MySQL, Python (pandas and scikit-learn), and Power BI (DAX). To reproduce it, obtain the same dataset edition, configure a local MySQL database, install the Python dependencies used by the script, and run the data import, SQL analysis, and model pipeline in the appropriate order. Connect Power BI to the resulting tables to refresh the dashboard.
+
+The repository documentation does not currently list exact dependency versions, database credentials/configuration, or a Power BI file path. Do not commit credentials or personal data; configure database access locally and document the required environment variables and schema before sharing a runnable setup.
+
+## Author
+
+**Muhammad Shahan**
+
+**Tools:** MySQL · Python (pandas, scikit-learn) · Power BI (DAX)
