@@ -12,7 +12,6 @@ Key Finding:
 Of 7,043 customers, 1,869 (26.5%) churned — and the single strongest driver by far is contract type. Month-to-month customers churn at 42.7%, compared to 11.3% on one-year contracts and just 2.8% on two-year contracts — a roughly 15x gap between the highest- and lowest-risk groups. Churned customers also paid noticeably more per month on average ($74.44 vs. $61.27), pointing to a specific exposed segment: higher-spending customers on flexible, no-commitment contracts.
 
 <img width="605" height="337" alt="image" src="https://github.com/user-attachments/assets/98030c14-aef8-450e-91d7-a4eba310a304" />
-Churn Analysis Predictions Dashboard
 
 Dataset:
 
